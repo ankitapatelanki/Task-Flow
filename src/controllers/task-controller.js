@@ -2,7 +2,7 @@ const connection = require('../../db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
-const register = async (req, res) => {
+const createTask = async (req, res) => {
     try {
         const { title, description, status, priority, due_date, project_id } = req.body;
         const id = req.user.id;
@@ -127,5 +127,78 @@ const deleteTaskById = async (req, res) => {
     }
 }
 
+// get tasks by project id
+const getTasksByProject = async (req, res) => {
+    try {
 
-module.exports = { register, getTaskById , updateTaskById, deleteTaskById }
+        const { projectId } = req.params;
+        const { status, priority, page = 1, limit = 10 } = req.query;
+
+        const user_id = req.user.id;
+        console.log("projectId =", projectId);
+console.log("user_id =", user_id);
+
+        const [project] = await connection.query(
+            'SELECT * FROM projects WHERE id = ? AND user_id = ?',
+            [projectId, user_id]
+        );
+        console.log("project =", project);
+        if (project.length === 0) {
+            return res.status(404).json({
+                message: 'Project not found'
+            });
+        }
+
+        let sql = 'SELECT * FROM tasks WHERE project_id = ?';
+        let values = [projectId];
+
+        if (status) {
+            sql += ' AND status = ?';
+            values.push(status);
+        }
+
+        if (priority) {
+            sql += ' AND priority = ?';
+            values.push(priority);
+        }
+
+       // total count
+const [countResult] = await connection.query(
+    sql.replace('SELECT *', 'SELECT COUNT(*) as total'),
+    values
+);
+
+const total = countResult[0].total;
+
+// pagination
+const offset = (page - 1) * limit;
+
+sql += ' LIMIT ? OFFSET ?';
+
+values.push(Number(limit));
+values.push(Number(offset));
+
+const [tasks] = await connection.query(sql, values);
+
+return res.status(200).json({
+    tasks,
+    pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total,
+        totalPages: Math.ceil(total / limit)
+    }
+});
+
+    } catch (error) {
+
+        console.log(error);
+
+        return res.status(500).json({
+            message: 'Internal Server Error'
+        });
+    }
+};
+
+
+module.exports = { createTask, getTaskById , updateTaskById, deleteTaskById, getTasksByProject }

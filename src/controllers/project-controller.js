@@ -1,7 +1,7 @@
 const connection = require('../../db');
 const bcrypt = require('bcrypt');
 
-const register = async (req, res) => {
+const createProject = async (req, res) => {
     try{
         const { name, description } = req.body;
         const user_id = req.user.id;
@@ -116,4 +116,4 @@ const deleteProjectById = async (req, res) => {
 }
 
 
-module.exports = { register, getProjects, getProjectById, updateProjectById, deleteProjectById }
+module.exports = { createProject, getProjects, getProjectById, updateProjectById, deleteProjectById }

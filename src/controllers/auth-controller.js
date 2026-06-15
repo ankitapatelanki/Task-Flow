@@ -32,7 +32,7 @@ const login = async (req, res) => {
         // check if user exists
         const [user] = await connection.query('SELECT * FROM users WHERE email = ?' , [email]);
         if( user.length === 0){
-            return res.status(400).json({ message: 'Invalid email or password' });         
+            return res.status(400).json({ message: 'User not found. Please register first' });         
         }
         // match the password
         const isMatch = await bcrypt.compare(password, user[0].password);
